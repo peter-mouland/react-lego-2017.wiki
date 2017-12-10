@@ -26,3 +26,23 @@ When we run our ent-to-end tests against pre-prod using all important browsers w
 Once everything is green we get CircleCI to automatically to push to Prod where we run a smaller set of end-to-end tests called Smoke tests.
 This is a final check to ensure that Prod is up and running.  
 It is not meant to test any more functionality as we should have ran all our tests by now.
+
+## How to get CircleCI to do the heavy lifting
+
+```yml
+
+deployment:
+  main:
+    branch: master
+    commands:
+      - wget "https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip"
+      - unzip BrowserStackLocal-linux-x64.zip
+      - ./BrowserStackLocal $BROWSERSTACK_KEY -force:
+          background: true
+      - "[[ ! -s \"$(git rev-parse --git-dir)/shallow\" ]] || git fetch --unshallow"
+      - git push git@heroku.com:react-lego-preprod.git $CIRCLE_SHA1:refs/heads/master -f --no-verify
+      - npm run test:e2e-xb -- --sha=$CIRCLE_BUILD_NUM --target=http://react-lego-preprod.herokuapp.com --retries 4
+      - git push git@heroku.com:react-lego.git $CIRCLE_SHA1:refs/heads/master -f --no-verify
+      - npm run test:e2e-smoke -- --sha=$CIRCLE_BUILD_NUM --target=http://react-lego.herokuapp.com --retries 4
+
+``
